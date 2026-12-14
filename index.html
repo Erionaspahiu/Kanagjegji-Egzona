@@ -20,14 +20,14 @@ body.closed{overflow:hidden;height:100svh}
 body.closed main{opacity:0}
 body::before{content:"";position:fixed;inset:-40px;z-index:-1;background:radial-gradient(circle at 8% 22%,rgba(120,45,40,.55),transparent 18%),radial-gradient(circle at 96% 58%,rgba(125,50,42,.6),transparent 16%),radial-gradient(circle at 30% 85%,rgba(20,0,4,.55),transparent 22%),radial-gradient(circle at 70% 15%,rgba(20,0,4,.5),transparent 20%),radial-gradient(circle at 85% 95%,rgba(105,30,32,.45),transparent 20%),radial-gradient(circle at 18% 60%,rgba(25,0,5,.5),transparent 18%),#3f0a11;filter:blur(22px)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
-.gold{background:linear-gradient(100deg,#b8893a 0%,#f7e3a8 22%,#c99a45 40%,#fff2c8 52%,#b8893a 70%,#e9c97c 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.gold{padding-top:.1em;padding-inline:.15em;background:linear-gradient(100deg,#b8893a 0%,#f7e3a8 22%,#c99a45 40%,#fff2c8 52%,#b8893a 70%,#e9c97c 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
 @keyframes shine{to{background-position:-250% 0}}
 .script{font-family:"Great Vibes","Brush Script MT",cursive;font-weight:400}
 
 /* ===== zarfi: brendësia, karta, xhepi, kapaku, vula ===== */
 #env{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3svh,30px);padding:16px;background:rgba(40,4,10,.3);transition:opacity .9s ease;color:#f2d9a6;text-align:center}
 .to{transition:opacity .6s ease,transform .8s ease}
-.to .script{display:block;font-size:clamp(64px,13vw,104px);line-height:1.05;filter:drop-shadow(0 2px 3px rgba(40,0,8,.6))}
+.to .script{display:block;font-size:clamp(50px,10vw,76px);line-height:1.35;padding:.08em .25em 0;filter:drop-shadow(0 2px 3px rgba(40,0,8,.6))}
 .to em{display:block;font-size:clamp(19px,3.6vw,24px);color:#f6e2b5}
 .to small{display:block;font-size:clamp(16px,3vw,19px);margin-top:6px;color:#e8c98a;font-weight:600;letter-spacing:.12em}
 .envk{position:relative;container-type:inline-size;width:min(92vw,540px,58svh);aspect-ratio:688/486;border:0;padding:0;background:none;cursor:pointer;perspective:1600px;font:inherit;color:inherit;transition:transform 1s cubic-bezier(.5,0,.2,1);animation:float 4s ease-in-out infinite}
