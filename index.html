@@ -129,6 +129,13 @@ body.opened .d2{transition-delay:.5s}body.opened .d3{transition-delay:.8s}body.o
 .btn svg{width:20px;height:20px}
 
 .bye{text-align:center;font-size:clamp(36px,6vw,50px);margin:clamp(32px,5vw,56px) auto 14px;line-height:1.25;max-width:820px;text-wrap:balance}
+.music{position:fixed;right:16px;bottom:16px;z-index:40;width:48px;height:48px;border-radius:50%;border:1px solid var(--gl);background:rgba(77,9,20,.85);color:var(--gl);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:spin 6s linear infinite}
+.music[hidden]{display:none}
+.music svg{width:22px;height:22px}
+.music.off{animation:none;opacity:.75}
+.music.off::after{content:"";position:absolute;width:30px;height:1.6px;background:var(--gl);transform:rotate(-45deg)}
+body.closed .music{display:none}
+@keyframes spin{to{rotate:360deg}}
 footer{width:100%;text-align:center;padding:20px 16px 28px;font-size:17px;font-style:italic;color:#f6e2b5;background:rgba(60,5,16,.92)}
 
 @media(max-width:700px){
@@ -224,6 +231,8 @@ body.opened .card{animation:none}
   </section>
   <footer>Me shumë dashuri, Egzona</footer>
 <canvas id="fx" aria-hidden="true"></canvas>
+<audio id="song" preload="auto" playsinline></audio>
+<button class="music off" id="musicBtn" type="button" aria-label="Muzika" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
 </main>
 
 <script>
@@ -338,9 +347,40 @@ const reveal = () => {
     run = true; frame();
   }
 };
+/* ===== Muzika: vetëm fillimi i këngës ===== */
+const KENGA = {
+  skedari: "kenga.mp3",  // vendoseni këngën me këtë emër pranë index.html
+  nga: 0,                // sekonda ku fillon
+  deri: 45,              // sekonda ku ndalet (vetëm fillimi)
+  zeri: 0.8
+};
+const au = $("song"), mb = $("musicBtn");
+au.src = KENGA.skedari;
+let fadeT;
+const fade = (to, ms, done) => {
+  clearInterval(fadeT);
+  const from = au.volume, steps = 25; let i = 0;
+  fadeT = setInterval(() => { i++; au.volume = Math.max(0, Math.min(1, from + (to - from) * i / steps)); if (i >= steps) { clearInterval(fadeT); done && done(); } }, ms / steps);
+};
+const setBtn = () => mb.classList.toggle("off", au.paused);
+const play = () => {
+  if (au.currentTime < KENGA.nga || au.currentTime >= KENGA.deri - .5) au.currentTime = KENGA.nga;
+  au.volume = 0;
+  au.play().then(() => { fade(KENGA.zeri, 1500); setBtn(); }).catch(setBtn);
+};
+const stop = () => fade(0, 1200, () => { au.pause(); setBtn(); });
+let ending = false;
+au.addEventListener("timeupdate", () => {
+  if (!ending && au.currentTime >= KENGA.deri - 3) { ending = true; fade(0, 3000, () => { au.pause(); au.currentTime = KENGA.nga; ending = false; setBtn(); }); }
+});
+au.addEventListener("error", () => mb.hidden = true);
+au.addEventListener("canplay", () => mb.hidden = false, { once: true });
+mb.addEventListener("click", () => au.paused ? play() : stop());
+
 $("envk").addEventListener("click", () => {
   if (env.classList.contains("go")) return;
   env.classList.add("go");
+  play();
   if (still) { env.classList.add("s5"); reveal(); setTimeout(() => env.remove(), 900); return; }
   const at = (ms, f) => setTimeout(f, ms);
   at(300,  () => env.classList.add("s1"));   // vula thyhet, zarfi ulet
