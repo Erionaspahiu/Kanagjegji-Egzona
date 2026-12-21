@@ -308,7 +308,8 @@ const FESTA = {
   ora: 18, minuta: 0,
   vendi: "Arzo Premium",
   qyteti: "Shtime",
-  harta: "Arzo Premium, Shtime, Kosovo"   // çka kërkohet në Google Maps
+  harta: "Arzo Premium, Shtime, Kosovo",  // çka kërkohet në Google Maps (nëse nuk ka lokacion të saktë)
+  lokacioni: "https://maps.app.goo.gl/Nn1KaofgQYkAdHoQ8"   // lokacioni i saktë
 };
 /* ============================================= */
 
@@ -323,7 +324,7 @@ const dita = DITET[t.getDay()];
 const dataTxt = dita.charAt(0).toUpperCase() + dita.slice(1) + ", " + FESTA.dita + " " + MUAJT[FESTA.muaji-1] + " " + FESTA.viti;
 const vendTxt = FESTA.vendi + ", " + FESTA.qyteti;
 const q = encodeURIComponent(FESTA.harta);
-const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + q;
+const mapUrl = FESTA.lokacioni || "https://www.google.com/maps/search/?api=1&query=" + q;
 
 $("when").textContent = dataTxt + ", ora " + hhmm;
 $("where").textContent = vendTxt;
