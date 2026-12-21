@@ -1,1 +1,12 @@
 *.mp4
+
+# Supabase CLI state and secrets: never commit
+supabase/.temp/
+supabase/.branches/
+.env
+.env.*
+supabase/functions/.env*
+!supabase/functions/.env.example
+
+# Local test suite (fake credentials, mock of other schemas): keep out of the repo
+supabase/tests/

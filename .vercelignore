@@ -1,0 +1,3 @@
+# Backend source and SQL are deployed to Supabase manually; never serve them from the website
+supabase/
+*.mp4

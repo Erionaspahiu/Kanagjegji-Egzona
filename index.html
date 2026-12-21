@@ -272,7 +272,7 @@ body.opened .card{animation:none}
       <h3 class="script gold">Konfirmoni ardhjen</h3>
       <p class="lead">Ju lutem na tregoni nëse do të jeni me ne<span id="rsvpBy"></span>.</p>
       <form class="rform" id="rsvpForm" novalidate>
-        <label>Emri dhe mbiemri<input id="rName" name="emri" autocomplete="name" required placeholder="p.sh. Arta Krasniqi"></label>
+        <label>Emri dhe mbiemri<input id="rName" name="emri" autocomplete="name" required maxlength="80" placeholder="p.sh. Arta Krasniqi"></label>
         <fieldset>
           <legend>A do të vini?</legend>
           <label class="opt"><input type="radio" name="vjen" value="po" checked><span>Po, me kënaqësi</span></label>
@@ -281,7 +281,7 @@ body.opened .card{animation:none}
         <div class="lbl" id="rCountWrap"><label for="rCount">Sa persona do të vini?</label>
           <span class="step"><button type="button" id="rMinus" aria-label="Më pak">−</button><input id="rCount" type="number" min="1" max="20" value="1" inputmode="numeric"><button type="button" id="rPlus" aria-label="Më shumë">+</button></span>
         </div>
-        <label><span>Mesazh për nusen <small>(opsionale)</small></span><textarea id="rMsg" rows="3" placeholder="Urime nga zemra…"></textarea></label>
+        <label><span>Mesazh për nusen <small>(opsionale)</small></span><textarea id="rMsg" rows="3" maxlength="450" placeholder="Urime nga zemra…"></textarea></label>
         <p class="err" id="rErr" hidden>Ju lutem shkruani emrin.</p>
         <button class="btn send" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg><span id="rSendL">Dërgo konfirmimin</span></button>
       </form>
@@ -338,51 +338,83 @@ $("mapBtn").href = mapUrl;
 
 /* ===== Konfirmimi i ardhjes ===== */
 const RSVP = {
-  email: "",        // emaili ku vijnë konfirmimet, p.sh. "egzona@gmail.com"
+  // Konfirmimet ruhen në Supabase dhe nusja merr email (Edge Function submit-egzona-rsvp).
+  // Asnjë çelës apo fjalëkalim nuk duhet të vendoset këtu.
+  endpoint: "https://tehklzajxmowfhclzhnz.supabase.co/functions/v1/submit-egzona-rsvp",
   deri: ""          // afati, p.sh. "20 korrik 2027" (bosh = pa afat)
 };
-/* Konfirmimet dërgohen me FormSubmit (formsubmit.co, falas, pa llogari).
-   Herën e parë FormSubmit dërgon një email aktivizimi: klikoni "Activate Form" dhe pastaj vijnë të gjitha. */
 if (RSVP.deri) $("rsvpBy").textContent = " deri më " + RSVP.deri;
 const rf = $("rsvpForm"), rc = $("rCount");
 const clampN = v => Math.max(1, Math.min(20, parseInt(v, 10) || 1));
-$("rMinus").onclick = () => rc.value = clampN(rc.value) - 1 || 1;
-$("rPlus").onclick = () => rc.value = clampN(+rc.value + 1);
+$("rMinus").onclick = () => { rc.value = clampN(rc.value) - 1 || 1; newKey(); };
+$("rPlus").onclick = () => { rc.value = clampN(+rc.value + 1); newKey(); };
 rf.addEventListener("change", () => $("rCountWrap").hidden = rf.vjen.value !== "po");
 const showErr = t => { $("rErr").textContent = t; $("rErr").hidden = false; };
+
+/* Çelësi i dërgimit: i njëjti kur provohet përsëri pas një gabimi (që të mos ruhet dy herë),
+   i ri kur ndryshon diçka në formë ose pas një konfirmimi të suksesshëm. */
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() :
+  ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+let submissionKey = null;
+const newKey = () => { submissionKey = null; };
+rf.addEventListener("input", newKey);
+rf.addEventListener("change", newKey);
+
+const GABIME = {
+  full_name: "Ju lutem shkruani emrin dhe mbiemrin (2–80 shkronja).",
+  guest_count: "Numri i personave duhet të jetë nga 1 deri në 20.",
+  message: "Mesazhi është shumë i gjatë (deri në 450 shkronja).",
+  rate_limited: "Keni dërguar shumë konfirmime për pak kohë. Ju lutem provoni përsëri pas disa minutash.",
+  network: "Konfirmimi nuk u dërgua. Ju lutem kontrolloni lidhjen me internetin dhe provoni përsëri.",
+  server: "Konfirmimi nuk u dërgua për shkak të një problemi teknik. Ju lutem provoni përsëri pas pak."
+};
+
 rf.addEventListener("submit", async e => {
   e.preventDefault();
-  const emri = $("rName").value.trim();
-  if (!emri) { showErr("Ju lutem shkruani emrin."); $("rName").focus(); return; }
-  $("rErr").hidden = true;
-  const po = rf.vjen.value === "po", n = clampN(rc.value), m = $("rMsg").value.trim();
-  const pergjigja = po ? "PO, do të vijë – " + n + (n > 1 ? " persona" : " person") : "JO, nuk mund të vijë";
-  const subjekt = (po ? "✅ " : "❌ ") + emri + " – konfirmim për kanagjegjin";
-  const tekst = "Emri: " + emri + "\nPërgjigja: " + pergjigja + (m ? "\nMesazh: " + m : "");
   const btn = rf.querySelector(".send"), lbl = $("rSendL");
+  if (btn.disabled) return;
+  const emri = $("rName").value.replace(/\s+/g, " ").trim();
+  if (emri.length < 2) { showErr(GABIME.full_name); $("rName").focus(); return; }
+  const m = $("rMsg").value.trim();
+  if (m.length > 450) { showErr(GABIME.message); $("rMsg").focus(); return; }
+  $("rErr").hidden = true;
+  const po = rf.vjen.value === "po", n = clampN(rc.value);
+  if (!submissionKey) submissionKey = uuid();
+
   btn.disabled = true; lbl.textContent = "Duke dërguar…";
-  let ok = false;
+  let gabim = null;
+  const ctrl = new AbortController(), koha = setTimeout(() => ctrl.abort(), 25000);
   try {
-    const r = await fetch("https://formsubmit.co/ajax/" + RSVP.email, {
+    const r = await fetch(RSVP.endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ "Emri": emri, "Përgjigja": pergjigja, "Persona": po ? n : 0, "Mesazhi": m || "–",
-        _subject: subjekt, _template: "table", _captcha: "false" })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ submission_key: submissionKey, full_name: emri, attending: po,
+                             guest_count: po ? n : 0, message: m || null }),
+      signal: ctrl.signal
     });
-    ok = r.ok && String((await r.json()).success) === "true";
-  } catch (err) {}
-  btn.disabled = false; lbl.textContent = "Dërgo konfirmimin";
-  if (!ok) {
-    /* nëse shërbimi nuk punon, hapet aplikacioni i emailit me mesazhin gati */
-    location.href = "mailto:" + RSVP.email + "?subject=" + encodeURIComponent(subjekt) + "&body=" + encodeURIComponent(tekst);
-    showErr("Konfirmimi nuk u dërgua automatikisht. U hap emaili juaj me mesazhin gati: ju lutem shtypni \"Send\".");
-    return;
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 429) gabim = GABIME.rate_limited;
+    else if (r.status === 409) { newKey(); gabim = GABIME.server; }   // çelësi i përdorur për përgjigje tjetër
+    else if (r.status === 400 && data.fields) {
+      const f = Object.keys(data.fields).find(k => GABIME[k]);
+      gabim = f ? GABIME[f] : GABIME.server;
+      if (f === "full_name") $("rName").focus();
+    }
+    else if (!r.ok || data.ok !== true) gabim = GABIME.server;
+  } catch (err) {
+    gabim = GABIME.network;
+  } finally {
+    clearTimeout(koha);
+    btn.disabled = false; lbl.textContent = "Dërgo konfirmimin";
   }
+  if (gabim) { showErr(gabim); return; }   // çelësi mbetet: provimi përsëri nuk krijon dy konfirmime
+
+  submissionKey = null;
   $("rThanksT").textContent = po ? "Faleminderit!" : "Na vjen keq!";
   $("rThanksP").textContent = po ? "Konfirmimi u dërgua. Mezi po pres t'ju shoh, " + emri + "!" : "Konfirmimi u dërgua. Faleminderit që na njoftuat, " + emri + ".";
   rf.hidden = true; $("rThanks").hidden = false;
 });
-$("rAgain").onclick = () => { rf.hidden = false; $("rThanks").hidden = true; };
+$("rAgain").onclick = () => { newKey(); rf.hidden = false; $("rThanks").hidden = true; };
 
 /* shpërndarja: në telefon hap menynë e telefonit (WhatsApp, Viber, Instagram, SMS...), ndryshe listën */
 const link = location.href.split("#")[0];

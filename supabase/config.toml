@@ -1,0 +1,15 @@
+# Supabase CLI configuration for the Egzona RSVP functions only.
+# The project is shared with another invitation: deploy ONLY by explicit
+# function name, never run `supabase db push` from this repo, and apply SQL
+# with supabase/sql/egzona_rsvp_setup.sql in the SQL Editor.
+project_id = "egzona-kanagjegji"
+
+[functions.submit-egzona-rsvp]
+# Public invitation: guests have no Supabase session. The function does its
+# own checks (origin allowlist, validation, rate limiting).
+verify_jwt = false
+
+[functions.retry-egzona-rsvp-notifications]
+# Not for browsers. Protected by EGZONA_RSVP_RETRY_TOKEN, not a Supabase JWT
+# (anon keys are public).
+verify_jwt = false
