@@ -133,7 +133,7 @@ body.opened .d2{transition-delay:.5s}body.opened .d3{transition-delay:.8s}body.o
 .rsvp h3{margin:0;font-size:clamp(44px,7vw,60px);line-height:1.2;font-weight:400}
 .rsvp .lead{margin:4px 0 20px;font-size:19px;font-style:italic;color:#f6e2b5}
 .rform,.thanks{background:#f8eedb;color:var(--ink);padding:24px 22px 22px;box-shadow:0 14px 34px rgba(0,0,0,.3);outline:1px solid rgba(180,138,60,.6);outline-offset:-7px;text-align:start;display:grid;gap:16px}
-.rform label,.rform legend{display:grid;gap:6px;font-weight:700;font-size:18px;color:var(--bur)}
+.rform label,.rform legend,.rform .lbl{display:grid;gap:6px;font-weight:700;font-size:18px;color:var(--bur)}
 .rform small{font-weight:500;color:#8a6d4a}
 .rform input,.rform textarea{font:500 18px "Cormorant Garamond",Georgia,serif;color:var(--ink);background:#fffaf0;border:1px solid rgba(180,138,60,.6);border-radius:6px;padding:10px 12px;width:100%}
 .rform textarea{resize:vertical}
@@ -146,7 +146,7 @@ body.opened .d2{transition-delay:.5s}body.opened .d3{transition-delay:.8s}body.o
 .opt input:checked+span{background:var(--bur);color:#f8eedb;border-color:var(--bur)}
 .opt input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 .step{display:flex;align-items:center;gap:8px;width:max-content}
-.step input{width:70px;text-align:center;font-weight:700;-moz-appearance:textfield}
+.step input{width:70px;text-align:center;font-weight:700;-moz-appearance:textfield;appearance:textfield}
 .step input::-webkit-inner-spin-button{-webkit-appearance:none}
 .step button{width:42px;height:42px;border-radius:50%;border:1px solid var(--bur);background:#fffaf0;color:var(--bur);font-size:22px;line-height:1;cursor:pointer}
 .err{margin:0;color:#a3122a;font-weight:700}
@@ -278,9 +278,9 @@ body.opened .card{animation:none}
           <label class="opt"><input type="radio" name="vjen" value="po" checked><span>Po, me kënaqësi</span></label>
           <label class="opt"><input type="radio" name="vjen" value="jo"><span>Fatkeqësisht jo</span></label>
         </fieldset>
-        <label id="rCountWrap">Sa persona do të vini?
+        <div class="lbl" id="rCountWrap"><label for="rCount">Sa persona do të vini?</label>
           <span class="step"><button type="button" id="rMinus" aria-label="Më pak">−</button><input id="rCount" type="number" min="1" max="20" value="1" inputmode="numeric"><button type="button" id="rPlus" aria-label="Më shumë">+</button></span>
-        </label>
+        </div>
         <label><span>Mesazh për nusen <small>(opsionale)</small></span><textarea id="rMsg" rows="3" placeholder="Urime nga zemra…"></textarea></label>
         <p class="err" id="rErr" hidden>Ju lutem shkruani emrin.</p>
         <button class="btn send" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg><span id="rSendL">Dërgo konfirmimin</span></button>
@@ -336,7 +336,6 @@ $("iPlace").textContent = vendTxt;
 $("locName").textContent = vendTxt;
 $("mapBtn").href = mapUrl;
 
-/* shpërndarja: në telefon hap menynë e telefonit (WhatsApp, Viber, Instagram, SMS...), ndryshe listën */
 /* ===== Konfirmimi i ardhjes ===== */
 const RSVP = {
   email: "",        // emaili ku vijnë konfirmimet, p.sh. "egzona@gmail.com"
@@ -376,13 +375,16 @@ rf.addEventListener("submit", async e => {
   if (!ok) {
     /* nëse shërbimi nuk punon, hapet aplikacioni i emailit me mesazhin gati */
     location.href = "mailto:" + RSVP.email + "?subject=" + encodeURIComponent(subjekt) + "&body=" + encodeURIComponent(tekst);
+    showErr("Konfirmimi nuk u dërgua automatikisht. U hap emaili juaj me mesazhin gati: ju lutem shtypni \"Send\".");
+    return;
   }
   $("rThanksT").textContent = po ? "Faleminderit!" : "Na vjen keq!";
-  $("rThanksP").textContent = po ? "Konfirmimi u dërgua. Mezi po pres t'ju shoh, " + emri + "!" : "Faleminderit që na njoftuat, " + emri + ".";
+  $("rThanksP").textContent = po ? "Konfirmimi u dërgua. Mezi po pres t'ju shoh, " + emri + "!" : "Konfirmimi u dërgua. Faleminderit që na njoftuat, " + emri + ".";
   rf.hidden = true; $("rThanks").hidden = false;
 });
 $("rAgain").onclick = () => { rf.hidden = false; $("rThanks").hidden = true; };
 
+/* shpërndarja: në telefon hap menynë e telefonit (WhatsApp, Viber, Instagram, SMS...), ndryshe listën */
 const link = location.href.split("#")[0];
 const msg = "Egzona ju fton në kanagjegjin e saj – " + dataTxt + ", ora " + hhmm + ", " + vendTxt + ".";
 const full = encodeURIComponent(msg + " " + link);
