@@ -152,6 +152,7 @@ body.opened .d2{transition-delay:.5s}body.opened .d3{transition-delay:.8s}body.o
 .err{margin:0;color:#a3122a;font-weight:700}
 .err[hidden],.thanks[hidden],.rform[hidden],#rCountWrap[hidden]{display:none}
 .btn.send{justify-self:center;margin-top:4px;background:var(--bur);color:#f8eedb;border-color:var(--bur)}
+.btn.send:disabled{opacity:.6;cursor:wait}
 .btn.send:hover,.btn.send:focus-visible{background:var(--bur2);color:var(--gl)}
 .thanks{text-align:center;justify-items:center}
 .thanks .script{margin:0;font-size:52px;line-height:1.2}
@@ -282,7 +283,7 @@ body.opened .card{animation:none}
         </label>
         <label><span>Mesazh për nusen <small>(opsionale)</small></span><textarea id="rMsg" rows="3" placeholder="Urime nga zemra…"></textarea></label>
         <p class="err" id="rErr" hidden>Ju lutem shkruani emrin.</p>
-        <button class="btn send" type="submit"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.1 1.4z"/></svg>Dërgo konfirmimin</button>
+        <button class="btn send" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg><span id="rSendL">Dërgo konfirmimin</span></button>
       </form>
       <div class="thanks" id="rThanks" hidden>
         <p class="script gold" id="rThanksT">Faleminderit!</p>
@@ -338,28 +339,46 @@ $("mapBtn").href = mapUrl;
 /* shpërndarja: në telefon hap menynë e telefonit (WhatsApp, Viber, Instagram, SMS...), ndryshe listën */
 /* ===== Konfirmimi i ardhjes ===== */
 const RSVP = {
-  telefoni: "",     // numri i WhatsApp-it ku vijnë konfirmimet, p.sh. "38344123456" (pa + dhe pa zero në fillim)
+  email: "",        // emaili ku vijnë konfirmimet, p.sh. "egzona@gmail.com"
   deri: ""          // afati, p.sh. "20 korrik 2027" (bosh = pa afat)
 };
+/* Konfirmimet dërgohen me FormSubmit (formsubmit.co, falas, pa llogari).
+   Herën e parë FormSubmit dërgon një email aktivizimi: klikoni "Activate Form" dhe pastaj vijnë të gjitha. */
 if (RSVP.deri) $("rsvpBy").textContent = " deri më " + RSVP.deri;
 const rf = $("rsvpForm"), rc = $("rCount");
 const clampN = v => Math.max(1, Math.min(20, parseInt(v, 10) || 1));
 $("rMinus").onclick = () => rc.value = clampN(rc.value) - 1 || 1;
 $("rPlus").onclick = () => rc.value = clampN(+rc.value + 1);
 rf.addEventListener("change", () => $("rCountWrap").hidden = rf.vjen.value !== "po");
-rf.addEventListener("submit", e => {
+const showErr = t => { $("rErr").textContent = t; $("rErr").hidden = false; };
+rf.addEventListener("submit", async e => {
   e.preventDefault();
   const emri = $("rName").value.trim();
-  if (!emri) { $("rErr").hidden = false; $("rName").focus(); return; }
+  if (!emri) { showErr("Ju lutem shkruani emrin."); $("rName").focus(); return; }
   $("rErr").hidden = true;
   const po = rf.vjen.value === "po", n = clampN(rc.value), m = $("rMsg").value.trim();
-  const tekst = "Konfirmim për kanagjegjin e Egzonës 💍\n" +
-    "Emri: " + emri + "\n" +
-    (po ? "✅ Po, do të vij" + (n > 1 ? " – " + n + " persona" : " – 1 person") : "❌ Fatkeqësisht nuk mund të vij") +
-    (m ? "\nMesazh: " + m : "");
-  open("https://wa.me/" + RSVP.telefoni.replace(/\D/g, "") + "?text=" + encodeURIComponent(tekst), "_blank");
+  const pergjigja = po ? "PO, do të vijë – " + n + (n > 1 ? " persona" : " person") : "JO, nuk mund të vijë";
+  const subjekt = (po ? "✅ " : "❌ ") + emri + " – konfirmim për kanagjegjin";
+  const tekst = "Emri: " + emri + "\nPërgjigja: " + pergjigja + (m ? "\nMesazh: " + m : "");
+  const btn = rf.querySelector(".send"), lbl = $("rSendL");
+  btn.disabled = true; lbl.textContent = "Duke dërguar…";
+  let ok = false;
+  try {
+    const r = await fetch("https://formsubmit.co/ajax/" + RSVP.email, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ "Emri": emri, "Përgjigja": pergjigja, "Persona": po ? n : 0, "Mesazhi": m || "–",
+        _subject: subjekt, _template: "table", _captcha: "false" })
+    });
+    ok = r.ok && String((await r.json()).success) === "true";
+  } catch (err) {}
+  btn.disabled = false; lbl.textContent = "Dërgo konfirmimin";
+  if (!ok) {
+    /* nëse shërbimi nuk punon, hapet aplikacioni i emailit me mesazhin gati */
+    location.href = "mailto:" + RSVP.email + "?subject=" + encodeURIComponent(subjekt) + "&body=" + encodeURIComponent(tekst);
+  }
   $("rThanksT").textContent = po ? "Faleminderit!" : "Na vjen keq!";
-  $("rThanksP").textContent = po ? "Mezi po pres t'ju shoh, " + emri + "!" : "Faleminderit që na njoftuat, " + emri + ".";
+  $("rThanksP").textContent = po ? "Konfirmimi u dërgua. Mezi po pres t'ju shoh, " + emri + "!" : "Faleminderit që na njoftuat, " + emri + ".";
   rf.hidden = true; $("rThanks").hidden = false;
 });
 $("rAgain").onclick = () => { rf.hidden = false; $("rThanks").hidden = true; };
